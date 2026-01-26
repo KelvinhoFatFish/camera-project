@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>✨ LIVE CAMERA MIRROR ✨</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            font-family: 'Arial', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin: 20px 0;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00dbde, #fc00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 219, 222, 0.3);
+        }
+        
+        .subtitle {
+            color: #aaa;
+            margin-bottom: 30px;
+        }
+        
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+            max-width: 1200px;
+        }
+        
+        .camera-box {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 0 40px rgba(0, 219, 222, 0.2);
+            border: 2px solid rgba(0, 219, 222, 0.3);
+            flex: 1;
+            min-width: 300px;
+            max-width: 640px;
+        }
+        
+        .controls {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            flex: 1;
+            min-width: 300px;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        video {
+            width: 100%;
+            height: auto;
+            border-radius: 15px;
+            transform: scaleX(-1); /* Mirror effect */
+            background: #000;
+        }
+        
+        .controls-title {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #00dbde;
+        }
+        
+        button {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #00dbde, #fc00ff);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0, 219, 222, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .filter-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .filter-btn {
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 219, 222, 0.3);
+        }
+        
+        .filter-btn.active {
+            background: linear-gradient(45deg, #00dbde, #fc00ff);
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            margin-top: 10px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        
+        .status.error {
+            background: rgba(255, 0, 0, 0.2);
+            border-left: 4px solid #ff0000;
+        }
+        
+        .status.success {
+            background: rgba(0, 255, 0, 0.2);
+            border-left: 4px solid #00ff00;
+        }
+        
+        footer {
+            margin-top: 30px;
+            color: #888;
+            text-align: center;
+        }
+        
+        /* Filter effects */
+        .grayscale {
+            filter: grayscale(100%);
+        }
+        
+        .sepia {
+            filter: sepia(100%);
+        }
+        
+        .invert {
+            filter: invert(100%);
+        }
+        
+        .hue-rotate {
+            filter: hue-rotate(90deg);
+        }
+        
+        .blur {
+            filter: blur(5px);
+        }
+        
+        .brightness {
+            filter: brightness(150%);
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .camera-box, .controls {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>✨ LIVE CAMERA MIRROR ✨</h1>
+        <p class="subtitle">See yourself in real-time! Works on mobile & desktop</p>
+    </div>
+    
+    <div class="container">
+        <div class="camera-box">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas" style="display: none;"></canvas>
+        </div>
+        
+        <div class="controls">
+            <h2 class="controls-title">🎮 CONTROLS</h2>
+            
+            <div>
+                <button id="startBtn" onclick="startCamera()">
+                    📷 START CAMERA
+                </button>
+                <button id="stopBtn" onclick="stopCamera()" disabled>
+                    ⏹️ STOP CAMERA
+                </button>
+            </div>
+            
+            <button id="captureBtn" onclick="capturePhoto()" disabled>
+                📸 CAPTURE PHOTO
+            </button>
+            
+            <div>
+                <h3>🎨 FILTERS</h3>
+                <div class="filter-buttons">
+                    <button class="filter-btn" onclick="applyFilter('normal')" data-filter="normal">Normal</button>
+                    <button class="filter-btn" onclick="applyFilter('grayscale')" data-filter="grayscale">Grayscale</button>
+                    <button class="filter-btn" onclick="applyFilter('sepia')" data-filter="sepia">Sepia</button>
+                    <button class="filter-btn" onclick="applyFilter('invert')" data-filter="invert">Invert</button>
+                    <button class="filter-btn" onclick="applyFilter('hue-rotate')" data-filter="hue-rotate">Rainbow</button>
+                    <button class="filter-btn" onclick="applyFilter('blur')" data-filter="blur">Blur</button>
+                </div>
+            </div>
+            
+            <div>
+                <h3>📊 CAMERA INFO</h3>
+                <div id="cameraInfo" class="status">
+                    Camera not started
+                </div>
+            </div>
+            
+            <div>
+                <h3>📁 CAPTURED PHOTOS</h3>
+                <div id="gallery" style="
+                    display: grid;
+                    grid-template-columns: repeat(3, 1fr);
+                    gap: 10px;
+                    margin-top: 10px;
+                ">
+                    <!-- Photos will appear here -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>⚠️ This app runs entirely in your browser. No images are uploaded to any server.</p>
+        <p>Works on Chrome, Firefox, Safari, Edge. Mobile cameras supported.</p>
+    </footer>
+
+    <script>
+        // DOM Elements
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        const cameraInfo = document.getElementById('cameraInfo');
+        const gallery = document.getElementById('gallery');
+        
+        let currentStream = null;
+        let currentFilter = 'normal';
+        
+        // Request camera access
+        async function startCamera() {
+            try {
+                // Stop any existing stream
+                if (currentStream) {
+                    stopCamera();
+                }
+                
+                // Request camera with constraints
+                const constraints = {
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: "user" // Front camera
+                    },
+                    audio: false
+                };
+                
+                // Get media stream
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                currentStream = stream;
+                
+                // Apply to video element
+                video.srcObject = stream;
+                
+                // Update UI
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                captureBtn.disabled = false;
+                
+                // Update camera info
+                const tracks = stream.getVideoTracks();
+                const settings = tracks[0].getSettings();
+                cameraInfo.innerHTML = `
+                    ✅ Camera Active<br>
+                    📏 Resolution: ${settings.width || '?'} × ${settings.height || '?'}<br>
+                    📷 Device: ${tracks[0].label || 'Unknown'}
+                `;
+                cameraInfo.className = 'status success';
+                
+                // Update filter buttons
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.filter === currentFilter) {
+                        btn.classList.add('active');
+                    }
+                });
+                
+            } catch (error) {
+                console.error('Camera error:', error);
+                cameraInfo.innerHTML = `
+                    ❌ Camera Error<br>
+                    ${error.message}<br>
+                    Make sure you've allowed camera access.
+                `;
+                cameraInfo.className = 'status error';
+            }
+        }
+        
+        // Stop camera
+        function stopCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => {
+                    track.stop();
+                });
+                currentStream = null;
+                video.srcObject = null;
+                
+                // Update UI
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                captureBtn.disabled = true;
+                
+                cameraInfo.innerHTML = 'Camera stopped';
+                cameraInfo.className = 'status';
+                
+                // Remove filter
+                video.className = '';
+            }
+        }
+        
+        // Capture photo
+        function capturePhoto() {
+            if (!currentStream) return;
+            
+            // Set canvas dimensions to match video
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // Draw current video frame to canvas (mirrored)
+            const ctx = canvas.getContext('2d');
+            ctx.save();
+            ctx.scale(-1, 1); // Mirror horizontally
+            ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+            ctx.restore();
+            
+            // Apply current filter to canvas
+            if (currentFilter !== 'normal') {
+                canvas.className = currentFilter;
+            }
+            
+            // Create image from canvas
+            const imageData = canvas.toDataURL('image/png');
+            
+            // Add to gallery
+            const img = document.createElement('img');
+            img.src = imageData;
+            img.style.width = '100%';
+            img.style.borderRadius = '5px';
+            img.style.border = '2px solid #00dbde';
+            
+            const container = document.createElement('div');
+            container.appendChild(img);
+            
+            gallery.insertBefore(container, gallery.firstChild);
+            
+            // Keep only last 6 photos
+            if (gallery.children.length > 6) {
+                gallery.removeChild(gallery.lastChild);
+            }
+            
+            // Flash effect
+            video.style.transition = 'filter 0.3s';
+            video.style.filter = 'brightness(2)';
+            setTimeout(() => {
+                video.style.filter = '';
+            }, 300);
+        }
+        
+        // Apply filter to video
+        function applyFilter(filterName) {
+            currentFilter = filterName;
+            
+            // Remove all filter classes
+            video.className = '';
+            
+            // Add selected filter (except 'normal')
+            if (filterName !== 'normal') {
+                video.classList.add(filterName);
+            }
+            
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.filter === filterName) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+        
+        // Request permission on page load
+        window.addEventListener('load', () => {
+            // Check if browser supports mediaDevices
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                cameraInfo.innerHTML = '❌ Your browser does not support camera access';
+                cameraInfo.className = 'status error';
+                startBtn.disabled = true;
+            }
+        });
+        
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            stopCamera();
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !startBtn.disabled) {
+                startCamera();
+            } else if (e.code === 'Escape') {
+                stopCamera();
+            } else if (e.code === 'KeyC' && !captureBtn.disabled) {
+                capturePhoto();
+            }
+        });
+    </script>
+</body>
+</html>
