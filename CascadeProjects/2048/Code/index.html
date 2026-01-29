@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang = "en">
+<head>
+    <meta charset="UTF-8">
+    <title>Push up detector</title>
+</head>
+<body>
+    <h1>Push up detector</h1>
+    <p1>Do PUSH UP NOW!!!</p1>
+    <h2>Push-ups: <span id="count">0</span></h2>
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+</body>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const countDisplay = document.getElementById('count');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 640;
+    canvas.height = 480;
+    let pushupcount = 0;
+    let isdown = 0;
+    navigator.mediaDevices.getUserMedia({video: true})
+        .then(stream => {
+            console.log("Camera success!");
+            video.srcObject = stream;
+        })
+        .catch(error => {
+            console.log("Camera error:", error);
+        });
+    const pose = new Pose({
+        locateFile: (file) => {
+            return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+        }
+    });
+    const camera = new Camera(video,{
+        onFrame: async() => {
+            await pose.send({image: video});
+        }
+    })
+    pose.onResults(onResults);
+    camera.start();
+    pose.setOptions({
+        modelComplexity: 1,
+        smoothLandmarks: true,
+        minDetectionConfidence: 0.5,
+        minTrackingConfidence: 0.5
+    });
+    function onResults(results){
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+        if (results.poseLandmarks) {
+            console.log("POSE DETECTED!"); // Simple test
+            
+            drawConnectors(ctx, results.poseLandmarks, POSE_CONNECTIONS, {color: '#00FF00', lineWidth: 4});
+            drawLandmarks(ctx, results.poseLandmarks, {color: '#FF0000', lineWidth: 6});
+            const leftshoulder = results.poseLandmarks[11].y;
+            const leftelbow = results.poseLandmarks[13].y;
+            const rightshoulder = results.poseLandmarks[12].y;
+            const rightelbow = results.poseLandmarks[14].y;
+            
+            if(leftshoulder < leftelbow && rightshoulder < rightelbow && isdown == 0){
+                isdown = 1;
+                console.log("GOING DOWN");
+            }
+            if(leftshoulder > leftelbow && rightshoulder > rightelbow && isdown == 1){
+                pushupcount++;
+                isdown = 0;
+                countDisplay.textContent = pushupcount; // Update display
+                console.log("PUSH-UP COUNT:", pushupcount);
+            }
+        }
+    }
+</script>
+</html>
+
